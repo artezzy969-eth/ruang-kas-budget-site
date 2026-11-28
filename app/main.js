@@ -286,8 +286,8 @@
       var saved = Number(el('goal-saved').value || 0);
       var deadline = el('goal-deadline').value;
       try {
-        // Catatan: store.addGoal tidak menyimpan deadline (lihat laporan B3);
-        // nama, target, dan tabungan awal tersimpan dan langsung tampil.
+        // Deadline ikut tersimpan (store.addGoal memvalidasi format
+        // YYYY-MM-DD) dan langsung tampil di kartu tujuan.
         store.addGoal({ name: name, target: target, saved: saved, deadline: deadline || undefined });
       } catch (err) {
         setStatus('goal-status', err.message, true);

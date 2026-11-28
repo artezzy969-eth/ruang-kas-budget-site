@@ -97,7 +97,9 @@
       if (m.expense > maxVal) maxVal = m.expense;
     });
     var yMax = niceCeil(maxVal * 1.08);
-    var ticks = 4;
+    // Kanvas pendek (mis. HP: plot hanya ~32px) tidak muat 5 label sumbu-Y
+    // 12px — kurangi jumlah tick supaya label tidak bertumpuk.
+    var ticks = plotH < 100 ? 2 : 4;
 
     // Garis grid + label sumbu-Y.
     ctx.textAlign = 'right';
@@ -120,6 +122,46 @@
     var groupW = plotW / months.length;
     var barW = Math.max(6, Math.min(30, groupW * 0.32));
     var gap = 3;
+    // Kelompok sempit (layar HP, groupW < 220): dua cip nilai yang
+    // berdampingan akan saling menutup — batang hanya ~33px berjarak
+    // sementara tiap cip ~60px lebar — jadi label ditumpuk vertikal.
+
+    // Label nilai: tiap label dipusatkan pada batangnya SENDIRI dan ditulis
+    // di atas cip putih kecil berbingkai warna, supaya label yang lebih
+    // lebar dari batangnya tetap terbaca walau menjorok ke batang sebelah.
+    // Dulu label pengeluaran dipusatkan pada tengah kelompok, sehingga
+    // teks merah "Rp 7,5 jt" menempel di atas batang pemasukan yang hijau.
+    var labelFont = '10px -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+    function pillPath(x, y, pw, ph, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + pw, y, x + pw, y + ph, r);
+      ctx.arcTo(x + pw, y + ph, x, y + ph, r);
+      ctx.arcTo(x, y + ph, x, y, r);
+      ctx.arcTo(x, y, x + pw, y, r);
+      ctx.closePath();
+    }
+    function drawValueLabel(text, centerX, bottomY, color) {
+      ctx.font = labelFont;
+      var padX = 4, padY = 2;
+      var boxW = ctx.measureText(text).width + padX * 2;
+      var boxH = 12 + padY * 2;
+      var bx = centerX - boxW / 2;
+      var by = bottomY - boxH;
+      // Jaga cip tetap di dalam area plot.
+      if (bx < padL) bx = padL;
+      if (bx + boxW > w - padR) bx = w - padR - boxW;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      pillPath(bx, by, boxW, boxH, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, bx + boxW / 2, by + boxH / 2 + 0.5);
+    }
     months.forEach(function (m, idx) {
       var cx = padL + groupW * idx + groupW / 2;
       var baseY = padT + plotH;
@@ -127,47 +169,28 @@
         { value: m.income, color: GREEN, x: cx - barW - gap / 2, labelColor: GREEN_DARK },
         { value: m.expense, color: RED, x: cx + gap / 2, labelColor: RED }
       ];
-      // Label nilai: ukur dulu supaya label dua batang yang berdekatan
-      // tidak bertumpuk di layar sempit — bila bertumpuk, label batang
-      // yang lebih pendek ditulis putih di dalam batang.
-      var labelFont = '10px -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
-      ctx.font = labelFont;
-      var labels = bars.map(function (b) {
-        return {
-          bar: b,
-          text: formatCompact(b.value),
-          width: b.value > 0 ? ctx.measureText(formatCompact(b.value)).width : 0,
-          y: baseY - Math.max(0, plotH * b.value / yMax) - 3
-        };
-      });
-      var overlap = labels[0].bar.value > 0 && labels[1].bar.value > 0 &&
-        Math.abs((labels[0].bar.x + barW / 2) - (labels[1].bar.x + barW / 2)) <
-          (labels[0].width + labels[1].width) / 2 + 2 &&
-        Math.abs(labels[0].y - labels[1].y) < 12;
-      bars.forEach(function (b, bi) {
+      bars.forEach(function (b) {
         var barH = Math.max(0, plotH * b.value / yMax);
         ctx.fillStyle = b.color;
         ctx.fillRect(b.x, baseY - barH, barW, barH);
-        // Label nilai di atas batang. Bila label lebih lebar dari batangnya
-        // (layar sempit), pusatkan pada kelompok batangnya supaya tidak
-        // menjorok ke batang sebelah.
-        var labelX = labels[bi].width > barW + gap ? cx : b.x + barW / 2;
-        if (b.value > 0) {
-          ctx.font = labelFont;
-          ctx.textAlign = 'center';
-          if (overlap && bi === 1 && barH > 18) {
-            // Bertumpuk: tulis di dalam batang, putih.
-            ctx.fillStyle = '#ffffff';
-            ctx.textBaseline = 'top';
-            ctx.fillText(labels[bi].text, b.x + barW / 2, baseY - barH + 4);
-          } else if (!overlap || bi === 0) {
-            ctx.fillStyle = b.labelColor;
-            ctx.textBaseline = 'bottom';
-            ctx.fillText(labels[bi].text, labelX, baseY - barH - 3);
-          }
-          ctx.font = '12px -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
-        }
       });
+      var narrowGroup = groupW < 220;
+      if (narrowGroup && m.income > 0 && m.expense > 0) {
+        // Label bertumpuk di tengah kelompok: pemasukan di atas,
+        // pengeluaran tepat di bawahnya. Cip putih berbingkai warna tetap
+        // terbaca walau menutupi sebagian puncak batang.
+        var tallH = Math.max(0, plotH * Math.max(m.income, m.expense) / yMax);
+        var topBottom = baseY - tallH - 4;
+        drawValueLabel(formatCompact(m.income), cx, topBottom, GREEN_DARK);
+        drawValueLabel(formatCompact(m.expense), cx, topBottom + 18, RED);
+      } else {
+        bars.forEach(function (b) {
+          var barH = Math.max(0, plotH * b.value / yMax);
+          if (b.value > 0) {
+            drawValueLabel(formatCompact(b.value), b.x + barW / 2, baseY - barH - 4, b.labelColor);
+          }
+        });
+      }
       // Label bulan di bawah kelompok.
       ctx.fillStyle = INK;
       ctx.textAlign = 'center';

@@ -114,7 +114,11 @@
   // --- Potongan HTML bersama ------------------------------------------------
 
   // Satu baris transaksi: ikon +/-, kategori, catatan, tanggal, jumlah, aksi.
-  function txRowHTML(t) {
+  // compact=true (dipakai dashboard): catatan disembunyikan sehingga
+  // barisnya satu baris saja — lima transaksi terakhir muat dalam panel
+  // sampul yang pendek. Catatan lengkap tetap tampil di halaman Transaksi
+  // dan Laporan.
+  function txRowHTML(t, compact) {
     var isIncome = t.type === 'income';
     var sign = isIncome ? '+' : '\u2212';
     var amount = (isIncome ? '+ ' : '\u2212 ') + fmt(t.amount);
@@ -122,7 +126,7 @@
       '<span class="tx-icon" aria-hidden="true">' + sign + '</span>' +
       '<div class="tx-main">' +
         '<div class="tx-category">' + esc(t.category) + '</div>' +
-        (t.note ? '<div class="tx-note">' + esc(t.note) + '</div>' : '') +
+        (t.note && !compact ? '<div class="tx-note">' + esc(t.note) + '</div>' : '') +
       '</div>' +
       '<span class="tx-date">' + fmtDate(t.date) + '</span>' +
       '<span class="tx-amount">' + amount + '</span>' +
@@ -134,14 +138,16 @@
   }
 
   // Satu baris anggaran: label, "terpakai X dari Y", bilah, sisa/kelebihan.
-  function budgetBarHTML(row) {
+  // compact=true (dipakai dashboard): baris catatan dihilangkan supaya
+  // lima bilah muat dalam satu panel pendek — angka terpakai dan bilah
+  // sudah menyampaikan persennya, catatan lengkap tetap ada di halaman
+  // Anggaran.
+  function budgetBarHTML(row, compact) {
     var pct = Math.min(1, row.percent);
     var cls = row.over ? 'over' : (row.percent >= 0.8 ? 'warn' : '');
     var note;
     if (row.budget <= 0) {
-      note = row.spent > 0
-        ? 'Belum ada anggaran untuk pos ini.'
-        : 'Belum ada anggaran untuk pos ini.';
+      note = 'Belum ada anggaran untuk pos ini.';
     } else if (row.over) {
       note = 'Melebihi anggaran ' + fmt(row.spent - row.budget) + '.';
     } else {
@@ -155,7 +161,8 @@
       '</div>' +
       '<div class="budget-bar-track"><div class="budget-bar-fill ' + cls +
         '" style="width:' + Math.round(pct * 100) + '%"></div></div>' +
-      '<p class="budget-bar-note' + (row.over ? ' over' : '') + '">' + note + '</p>' +
+      (compact ? '' :
+        '<p class="budget-bar-note' + (row.over ? ' over' : '') + '">' + note + '</p>') +
     '</div>';
   }
 
@@ -181,19 +188,21 @@
     el('sum-savings').textContent = fmt(saved);
     el('sum-savings-note').textContent = 'Kategori Tabungan bulan ini';
 
-    // Bilah anggaran: 5 pos dengan persen terpakai tertinggi.
+    // Bilah anggaran: 5 pos dengan persen terpakai tertinggi, versi ringkas
+    // (tanpa baris catatan) supaya panel dashboard tetap pendek dan muat
+    // dalam satu layar bersama grafik dan daftar transaksi.
     var bars = store.categorySpending(month)
       .filter(function (r) { return r.budget > 0 || r.spent > 0; })
       .sort(function (a, b) { return b.percent - a.percent; })
       .slice(0, 5);
     el('budget-bars').innerHTML = bars.length
-      ? bars.map(budgetBarHTML).join('')
+      ? bars.map(function (r) { return budgetBarHTML(r, true); }).join('')
       : '<p class="empty-note">Belum ada anggaran atau pengeluaran bulan ini.</p>';
 
-    // Transaksi terakhir: 8 terbaru.
-    var recent = store.listTransactions({ month: month }).slice().reverse().slice(0, 8);
+    // Transaksi terakhir: 5 terbaru, baris ringkas satu baris.
+    var recent = store.listTransactions({ month: month }).slice().reverse().slice(0, 5);
     el('tx-list').innerHTML = recent.length
-      ? recent.map(txRowHTML).join('')
+      ? recent.map(function (t) { return txRowHTML(t, true); }).join('')
       : '<li class="empty-note">Belum ada transaksi bulan ini. Tambahkan lewat menu Transaksi.</li>';
   }
 
@@ -227,7 +236,15 @@
     if (!charts) return;
     var canvas = el('chart-trend');
     if (!canvas) return;
-    charts.drawTrend(canvas, trendData(ctx.viewMonth, 6));
+    // Hanya bulan yang benar-benar punya pemasukan/pengeluaran yang
+    // digambar. Bulan tanpa transaksi (mis. Jun–Okt 2026, sebelum data
+    // seed November) tidak dipaksakan jadi batang nol — grafik yang jujur
+    // lebih berguna daripada enam batang yang lima di antaranya kosong.
+    // Angka November 2026 tetap apa adanya dari store/seed.
+    var months = trendData(ctx.viewMonth, 6).filter(function (m) {
+      return m.income > 0 || m.expense > 0;
+    });
+    charts.drawTrend(canvas, months);
   }
 
   // --- Transaksi ----------------------------------------------------------
@@ -242,7 +259,9 @@
     });
     // Terbaru dulu.
     list = list.slice().reverse();
-    el('tx-list-full').innerHTML = list.map(txRowHTML).join('');
+    // Terbaru dulu. (Jangan .map(txRowHTML) langsung: map menyisipkan
+    // indeks sebagai argumen kedua, yang akan dibaca sebagai compact.)
+    el('tx-list-full').innerHTML = list.map(function (t) { return txRowHTML(t); }).join('');
     el('tx-empty').hidden = list.length > 0;
   }
 
@@ -277,7 +296,7 @@
       .filter(function (r) { return r.spent > 0; })
       .sort(function (a, b) { return b.spent - a.spent; });
     el('budget-breakdown').innerHTML = breakdown.length
-      ? breakdown.map(budgetBarHTML).join('')
+      ? breakdown.map(function (r) { return budgetBarHTML(r); }).join('')
       : '<p class="empty-note">Belum ada pengeluaran bulan ini.</p>';
   }
 
@@ -402,7 +421,7 @@
         }).join('')
       : '<p class="empty-note">Belum ada pengeluaran pada periode ini.</p>';
 
-    el('report-tx-list').innerHTML = txs.map(txRowHTML).join('');
+    el('report-tx-list').innerHTML = txs.map(function (t) { return txRowHTML(t); }).join('');
     el('report-empty').hidden = txs.length > 0;
   }
 

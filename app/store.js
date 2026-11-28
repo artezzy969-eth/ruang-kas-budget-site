@@ -202,6 +202,7 @@
         name: g.name,
         target: g.target,
         saved: g.saved,
+        deadline: g.deadline || '',
         remaining: Math.max(0, g.target - g.saved),
         percent: percent,
         done: g.saved >= g.target
@@ -224,6 +225,20 @@
     return amount;
   }
 
+  // Deadline: tanggal 'YYYY-MM-DD' opsional; '' berarti tanpa target tanggal.
+  // Disimpan apa adanya supaya renderGoals() bisa menampilkannya, dan
+  // supaya tujuan yang dibuat lewat formulir tidak kehilangan tanggalnya
+  // saat halaman dimuat ulang (dulu addGoal membuang field ini).
+  function normalizeDeadline(value) {
+    if (value === undefined || value === null) return '';
+    var d = String(value).trim();
+    if (d === '') return '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+      throw new Error('Target tercapai harus berformat YYYY-MM-DD.');
+    }
+    return d;
+  }
+
   function addGoal(goal) {
     if (!goal || !goal.name) throw new Error('Nama tujuan wajib diisi.');
     var target = Math.round(Number(goal.target));
@@ -234,7 +249,8 @@
       id: goal.id || newId('goal'),
       name: goal.name.toString(),
       target: target,
-      saved: saved
+      saved: saved,
+      deadline: normalizeDeadline(goal.deadline)
     };
     state.goals.push(clean);
     save(state);
@@ -263,6 +279,9 @@
       var s = Math.round(Number(patch.saved));
       if (!isFinite(s) || s < 0) throw new Error('Tabungan harus 0 atau lebih.');
       g.saved = s;
+    }
+    if (patch.deadline !== undefined) {
+      g.deadline = normalizeDeadline(patch.deadline);
     }
     save(state);
     return clone(g);
