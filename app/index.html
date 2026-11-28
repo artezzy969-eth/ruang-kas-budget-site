@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ruang Kas — Anggaran Rumah Tangga</title>
+<meta name="description" content="Ruang Kas: pencatat pemasukan dan pengeluaran rumah tangga, anggaran bulanan, tujuan menabung, dan laporan keuangan keluarga — semua tersimpan di perangkat Anda.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">Rp</span>
+      <div class="brand-text">
+        <h1>Ruang Kas</h1>
+        <p class="tagline">Uang keluarga, tertata rapi.</p>
+      </div>
+    </div>
+    <div class="month-picker">
+      <button type="button" id="month-prev" class="month-nav" aria-label="Bulan sebelumnya">&#8249;</button>
+      <span id="current-month" class="current-month">November 2026</span>
+      <button type="button" id="month-next" class="month-nav" aria-label="Bulan berikutnya">&#8250;</button>
+    </div>
+    <nav class="main-nav" aria-label="Navigasi utama">
+      <a href="#dashboard" class="nav-link active" data-view="dashboard">Dashboard</a>
+      <a href="#transactions" class="nav-link" data-view="transactions">Transaksi</a>
+      <a href="#budgets" class="nav-link" data-view="budgets">Anggaran</a>
+      <a href="#goals" class="nav-link" data-view="goals">Tujuan</a>
+      <a href="#reports" class="nav-link" data-view="reports">Laporan</a>
+      <a href="#settings" class="nav-link" data-view="settings">Pengaturan</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ============ DASHBOARD ============ -->
+  <section id="dashboard" class="view active" aria-label="Dashboard">
+    <h2>Dashboard</h2>
+    <p class="view-intro">Ringkasan keuangan keluarga bulan ini, sekilas.</p>
+
+    <div class="summary-grid" id="month-summary">
+      <article class="summary-card income">
+        <h3>Pemasukan</h3>
+        <p class="summary-value" id="sum-income">Rp 0</p>
+        <p class="summary-note" id="sum-income-note">Bulan ini</p>
+      </article>
+      <article class="summary-card expense">
+        <h3>Pengeluaran</h3>
+        <p class="summary-value" id="sum-expense">Rp 0</p>
+        <p class="summary-note" id="sum-expense-note">Bulan ini</p>
+      </article>
+      <article class="summary-card balance">
+        <h3>Sisa Uang</h3>
+        <p class="summary-value" id="sum-balance">Rp 0</p>
+        <p class="summary-note" id="sum-balance-note">Pemasukan dikurangi pengeluaran</p>
+      </article>
+      <article class="summary-card savings">
+        <h3>Menabung</h3>
+        <p class="summary-value" id="sum-savings">Rp 0</p>
+        <p class="summary-note" id="sum-savings-note">Masuk ke tujuan menabung</p>
+      </article>
+    </div>
+
+    <div class="dashboard-grid">
+      <article class="panel chart-panel">
+        <h3>Arus Kas Bulanan</h3>
+        <p class="panel-note">Pemasukan vs pengeluaran per bulan.</p>
+        <canvas id="chart-trend" width="640" height="280" aria-label="Grafik tren arus kas bulanan" role="img"></canvas>
+        <div class="chart-legend">
+          <span class="legend-item legend-income">Pemasukan</span>
+          <span class="legend-item legend-expense">Pengeluaran</span>
+        </div>
+      </article>
+
+      <article class="panel">
+        <h3>Anggaran Bulan Ini</h3>
+        <p class="panel-note">Seberapa jauh tiap pos terpakai.</p>
+        <div id="budget-bars" class="budget-bars"></div>
+        <p class="panel-link"><a href="#budgets" class="nav-link-inline" data-view="budgets">Atur anggaran &rarr;</a></p>
+      </article>
+    </div>
+
+    <article class="panel">
+      <div class="panel-head">
+        <h3>Transaksi Terakhir</h3>
+        <a href="#transactions" class="nav-link-inline" data-view="transactions">Lihat semua &rarr;</a>
+      </div>
+      <ul id="tx-list" class="tx-list"></ul>
+    </article>
+  </section>
+
+  <!-- ============ TRANSAKSI ============ -->
+  <section id="transactions" class="view" aria-label="Transaksi">
+    <h2>Transaksi</h2>
+    <p class="view-intro">Catat setiap pemasukan dan pengeluaran keluarga.</p>
+
+    <article class="panel form-panel">
+      <h3>Tambah Transaksi</h3>
+      <form id="tx-form">
+        <div class="form-row">
+          <div class="form-field">
+            <label for="tx-type">Jenis</label>
+            <select id="tx-type" name="type" required>
+              <option value="expense">Pengeluaran</option>
+              <option value="income">Pemasukan</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="tx-amount">Jumlah (Rp)</label>
+            <input type="number" id="tx-amount" name="amount" min="1" step="1" inputmode="numeric" placeholder="contoh: 150000" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-field">
+            <label for="tx-category">Kategori</label>
+            <select id="tx-category" name="category" required>
+              <option value="Gaji">Gaji</option>
+              <option value="Belanja">Belanja</option>
+              <option value="Sewa/Kost">Sewa/Kost</option>
+              <option value="Listrik &amp; Air">Listrik &amp; Air</option>
+              <option value="Transportasi">Transportasi</option>
+              <option value="Sekolah">Sekolah</option>
+              <option value="Kesehatan">Kesehatan</option>
+              <option value="Hiburan">Hiburan</option>
+              <option value="Tabungan">Tabungan</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="tx-date">Tanggal</label>
+            <input type="date" id="tx-date" name="date" required>
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="tx-note">Catatan</label>
+          <input type="text" id="tx-note" name="note" maxlength="120" placeholder="contoh: Belanja mingguan di pasar">
+        </div>
+        <button type="submit" id="tx-submit" class="btn btn-primary">Simpan Transaksi</button>
+        <p class="form-status" id="tx-status" role="status" aria-live="polite"></p>
+      </form>
+    </article>
+
+    <article class="panel">
+      <div class="panel-head">
+        <h3>Daftar Transaksi</h3>
+        <div class="filter-row">
+          <label class="filter-label" for="tx-filter-category">Kategori
+            <select id="tx-filter-category">
+              <option value="">Semua kategori</option>
+              <option value="Gaji">Gaji</option>
+              <option value="Belanja">Belanja</option>
+              <option value="Sewa/Kost">Sewa/Kost</option>
+              <option value="Listrik &amp; Air">Listrik &amp; Air</option>
+              <option value="Transportasi">Transportasi</option>
+              <option value="Sekolah">Sekolah</option>
+              <option value="Kesehatan">Kesehatan</option>
+              <option value="Hiburan">Hiburan</option>
+              <option value="Tabungan">Tabungan</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </label>
+          <label class="filter-label" for="tx-filter-type">Jenis
+            <select id="tx-filter-type">
+              <option value="">Semua</option>
+              <option value="income">Pemasukan</option>
+              <option value="expense">Pengeluaran</option>
+            </select>
+          </label>
+          <label class="filter-label" for="tx-search">Cari
+            <input type="search" id="tx-search" placeholder="Cari catatan...">
+          </label>
+        </div>
+      </div>
+      <ul id="tx-list-full" class="tx-list"></ul>
+      <p class="empty-note" id="tx-empty" hidden>Belum ada transaksi yang cocok. Tambahkan transaksi pertama di atas.</p>
+    </article>
+  </section>
+
+  <!-- ============ ANGGARAN ============ -->
+  <section id="budgets" class="view" aria-label="Anggaran">
+    <h2>Anggaran</h2>
+    <p class="view-intro">Tentukan batas belanja tiap pos supaya gaji tidak habis di tengah bulan.</p>
+
+    <article class="panel">
+      <div class="panel-head">
+        <h3>Anggaran Bulanan</h3>
+        <p class="panel-note" id="budget-total-note"></p>
+      </div>
+      <div id="budget-editor" class="budget-editor"></div>
+      <div class="form-row budget-actions">
+        <button type="button" id="budget-save" class="btn btn-primary">Simpan Anggaran</button>
+        <button type="button" id="budget-reset" class="btn btn-ghost">Kembalikan ke Awal</button>
+      </div>
+      <p class="form-status" id="budget-status" role="status" aria-live="polite"></p>
+    </article>
+
+    <article class="panel">
+      <h3>Pengeluaran per Kategori</h3>
+      <p class="panel-note">Bulan ini, dari yang paling besar.</p>
+      <div id="budget-breakdown" class="budget-bars"></div>
+    </article>
+  </section>
+
+  <!-- ============ TUJUAN ============ -->
+  <section id="goals" class="view" aria-label="Tujuan">
+    <h2>Tujuan</h2>
+    <p class="view-intro">Tabungan berencana: dana darurat, pendidikan anak, sampai liburan keluarga.</p>
+
+    <article class="panel form-panel">
+      <h3>Buat Tujuan Baru</h3>
+      <form id="goal-form">
+        <div class="form-row">
+          <div class="form-field">
+            <label for="goal-name">Nama tujuan</label>
+            <input type="text" id="goal-name" name="name" maxlength="60" placeholder="contoh: Dana darurat" required>
+          </div>
+          <div class="form-field">
+            <label for="goal-target">Target (Rp)</label>
+            <input type="number" id="goal-target" name="target" min="1" step="1" inputmode="numeric" placeholder="contoh: 10000000" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-field">
+            <label for="goal-deadline">Target tercapai pada</label>
+            <input type="date" id="goal-deadline" name="deadline">
+          </div>
+          <div class="form-field">
+            <label for="goal-saved">Sudah terkumpul (Rp)</label>
+            <input type="number" id="goal-saved" name="saved" min="0" step="1" inputmode="numeric" value="0">
+          </div>
+        </div>
+        <button type="submit" id="goal-submit" class="btn btn-primary">Simpan Tujuan</button>
+        <p class="form-status" id="goal-status" role="status" aria-live="polite"></p>
+      </form>
+    </article>
+
+    <div id="goal-list" class="goal-grid"></div>
+    <p class="empty-note" id="goal-empty" hidden>Belum ada tujuan menabung. Buat yang pertama di atas.</p>
+  </section>
+
+  <!-- ============ LAPORAN ============ -->
+  <section id="reports" class="view" aria-label="Laporan">
+    <h2>Laporan</h2>
+    <p class="view-intro">Melihat ke belakang: ke mana saja uang keluarga pergi.</p>
+
+    <div class="summary-grid">
+      <article class="summary-card income">
+        <h3>Total Pemasukan</h3>
+        <p class="summary-value" id="rep-income">Rp 0</p>
+        <p class="summary-note">Periode yang dipilih</p>
+      </article>
+      <article class="summary-card expense">
+        <h3>Total Pengeluaran</h3>
+        <p class="summary-value" id="rep-expense">Rp 0</p>
+        <p class="summary-note">Periode yang dipilih</p>
+      </article>
+      <article class="summary-card balance">
+        <h3>Selisih</h3>
+        <p class="summary-value" id="rep-balance">Rp 0</p>
+        <p class="summary-note">Pemasukan dikurangi pengeluaran</p>
+      </article>
+      <article class="summary-card savings">
+        <h3>Rata-rata Belanja / Hari</h3>
+        <p class="summary-value" id="rep-daily">Rp 0</p>
+        <p class="summary-note">Pengeluaran dibagi jumlah hari</p>
+      </article>
+    </div>
+
+    <article class="panel">
+      <div class="panel-head">
+        <h3>Periode Laporan</h3>
+        <div class="filter-row">
+          <label class="filter-label" for="rep-start">Dari
+            <input type="date" id="rep-start">
+          </label>
+          <label class="filter-label" for="rep-end">Sampai
+            <input type="date" id="rep-end">
+          </label>
+          <button type="button" id="rep-apply" class="btn btn-primary">Tampilkan</button>
+          <button type="button" id="rep-export" class="btn btn-ghost">Unduh CSV</button>
+        </div>
+      </div>
+      <canvas id="chart-category" width="640" height="300" aria-label="Grafik pengeluaran per kategori" role="img"></canvas>
+      <div id="report-category-list" class="budget-bars"></div>
+    </article>
+
+    <article class="panel">
+      <h3>Transaksi pada Periode Ini</h3>
+      <ul id="report-tx-list" class="tx-list"></ul>
+      <p class="empty-note" id="report-empty" hidden>Tidak ada transaksi pada periode ini.</p>
+    </article>
+  </section>
+
+  <!-- ============ PENGATURAN ============ -->
+  <section id="settings" class="view" aria-label="Pengaturan">
+    <h2>Pengaturan</h2>
+    <p class="view-intro">Atur cara Ruang Kas bekerja untuk keluarga Anda.</p>
+
+    <article class="panel form-panel">
+      <h3>Profil Keluarga</h3>
+      <form id="settings-form">
+        <div class="form-row">
+          <div class="form-field">
+            <label for="set-family">Nama keluarga</label>
+            <input type="text" id="set-family" name="family" maxlength="60" placeholder="contoh: Keluarga Santoso">
+          </div>
+          <div class="form-field">
+            <label for="set-income">Gaji bulanan (Rp)</label>
+            <input type="number" id="set-income" name="income" min="0" step="1" inputmode="numeric" placeholder="12500000">
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="set-currency">Mata uang tampilan</label>
+          <select id="set-currency" name="currency">
+            <option value="IDR">Rupiah (Rp)</option>
+          </select>
+        </div>
+        <button type="submit" id="settings-submit" class="btn btn-primary">Simpan Pengaturan</button>
+        <p class="form-status" id="settings-status" role="status" aria-live="polite"></p>
+      </form>
+    </article>
+
+    <article class="panel">
+      <h3>Data Anda</h3>
+      <p class="panel-note">Semua data tersimpan di perangkat ini saja. Tidak ada yang dikirim ke server mana pun.</p>
+      <div class="form-row">
+        <button type="button" id="data-export" class="btn btn-ghost">Unduh Cadangan (JSON)</button>
+        <button type="button" id="data-import" class="btn btn-ghost">Pulihkan dari Cadangan</button>
+        <input type="file" id="data-import-file" accept="application/json" hidden>
+        <button type="button" id="data-reset" class="btn btn-danger">Hapus Semua Data</button>
+      </div>
+      <p class="form-status" id="data-status" role="status" aria-live="polite"></p>
+    </article>
+
+    <article class="panel">
+      <h3>Tentang Ruang Kas</h3>
+      <p class="panel-note">Ruang Kas adalah pencatat anggaran rumah tangga sederhana: catat pemasukan dan pengeluaran, jaga anggaran tiap pos, dan capai tujuan menabung — semuanya tanpa akun dan tanpa biaya.</p>
+    </article>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <p>Ruang Kas &mdash; Anggaran rumah tangga sederhana untuk keluarga Indonesia.</p>
+  <p class="footer-note">Data tersimpan lokal di perangkat Anda. Dibuat November 2026.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
